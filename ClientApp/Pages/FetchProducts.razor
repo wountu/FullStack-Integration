@@ -1,0 +1,76 @@
+@page "/fetchproducts"
+@using System.Text.Json
+@inject HttpClient Http
+
+<h3>Product List</h3>
+
+@if (isLoading)
+{
+    <p>Loading products...</p>
+}
+else if (!string.IsNullOrEmpty(errorMessage))
+{
+    <p class="text-danger">@errorMessage</p>
+}
+else if (products?.Length == 0)
+{
+    <p>No products available.</p>
+}
+else
+{
+    //Copilot helped me to display the product info in a clean way
+    <ul>
+        @foreach (var product in products!)
+        {
+            <li>
+                <strong>@product.Name</strong> - @product.Price.ToString("C") | 
+                Stock: @product.Stock | 
+                Category: @product.Category?.Name
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private Product[]? products;
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    //Copilot helped for errorhandling
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var response = await Http.GetAsync("/api/productlist");
+            response.EnsureSuccessStatusCode();
+            var json = await response.Content.ReadAsStringAsync();
+            products = JsonSerializer.Deserialize<Product[]>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }); //Copilot helped for namecaseinsensitive deserialization
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+
+
+public class Product
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public double Price { get; set; }
+    public int Stock { get; set; }
+
+    public Category Category { get; set; } = new Category();
+}
+
+public class Category
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+}
+}
